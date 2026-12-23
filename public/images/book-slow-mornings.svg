@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" fill="none">
+  <rect width="600" height="800" fill="#13261b"/>
+  <rect x="36" y="36" width="528" height="728" stroke="#34d399" stroke-opacity="0.35" stroke-width="1.5"/>
+  <rect x="52" y="52" width="496" height="696" stroke="#f4f1ea" stroke-opacity="0.15" stroke-width="1"/>
+  <text x="300" y="130" text-anchor="middle" fill="#34d399" font-family="sans-serif" font-size="14" font-weight="600" letter-spacing="4">SWATHI BOOKS</text>
+  <text x="300" y="265" text-anchor="middle" fill="#f4f1ea" font-family="Georgia, serif" font-size="52" font-weight="600">Slow</text>
+  <text x="300" y="330" text-anchor="middle" fill="#f4f1ea" font-family="Georgia, serif" font-size="52" font-weight="600">Mornings,</text>
+  <text x="300" y="395" text-anchor="middle" fill="#34d399" font-family="Georgia, serif" font-size="52" font-weight="600">Deep Work</text>
+  <circle cx="300" cy="525" r="78" stroke="#f4f1ea" stroke-opacity="0.28" stroke-width="1.5"/>
+  <circle cx="300" cy="525" r="52" stroke="#34d399" stroke-opacity="0.55" stroke-width="1.5"/>
+  <path d="M300 473v52l34 20" stroke="#f4f1ea" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="300" y="685" text-anchor="middle" fill="#cbd8cf" font-family="sans-serif" font-size="15" letter-spacing="1.5">PROTECT YOUR FIRST 90 MINUTES</text>
+</svg>
