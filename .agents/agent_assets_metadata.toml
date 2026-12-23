@@ -1,0 +1,13 @@
+uploads = []
+
+[[generated]]
+id = "Xt17gpW0zd7sa1jm-KyZa"
+uri = "file://artifacts/wellness-dashboard/public/hero.png"
+type = "image"
+title = "abstract wellness biometric visualization"
+
+[[outputs]]
+id = "5YuJ17E9J0-FxRzwwfXQK"
+uri = "file://VITALFLOW_TEST_REPORT.md"
+type = "text"
+title = "VitalFlow — Use Case & Test Report"

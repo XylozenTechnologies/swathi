@@ -1,0 +1,4506 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: AI Wellness Dashboard API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: tenants
+    description: Multi-tenant white-label management
+  - name: health
+    description: Health operations
+  - name: users
+    description: User profile operations
+  - name: checkins
+    description: Daily health check-in operations
+  - name: scores
+    description: Wellness score operations
+  - name: recommendations
+    description: AI wellness recommendations
+  - name: dashboard
+    description: Dashboard summary and aggregates
+  - name: food-logs
+    description: Food and meal tracking
+  - name: correlations
+    description: AI correlation engine — habit/symptom relationships
+  - name: reports
+    description: Weekly AI health reports
+  - name: sleep
+    description: Sleep tracking and analytics
+  - name: habits
+    description: Habit intelligence tracking and streak engine
+  - name: insights
+    description: AI-generated health insight cards
+  - name: predictions
+    description: Predictive AI wellness forecasting engine
+  - name: coach
+    description: AI wellness coach — conversational health guidance
+  - name: subscriptions
+    description: Subscription plans, billing, and feature access control
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /users/me:
+    get:
+      operationId: getMe
+      tags: [users]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "401":
+          description: Unauthorized
+    put:
+      operationId: updateMe
+      tags: [users]
+      summary: Update current user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserProfileBody"
+      responses:
+        "200":
+          description: Updated user profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "401":
+          description: Unauthorized
+
+  /checkins:
+    get:
+      operationId: listCheckins
+      tags: [checkins]
+      summary: List daily check-ins for current user
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 30
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of check-ins
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Checkin"
+        "401":
+          description: Unauthorized
+    post:
+      operationId: createCheckin
+      tags: [checkins]
+      summary: Create a daily health check-in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCheckinBody"
+      responses:
+        "201":
+          description: Created check-in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Checkin"
+        "401":
+          description: Unauthorized
+
+  /checkins/{id}:
+    get:
+      operationId: getCheckin
+      tags: [checkins]
+      summary: Get a specific check-in
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Check-in details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Checkin"
+        "404":
+          description: Not found
+
+  /scores:
+    get:
+      operationId: listScores
+      tags: [scores]
+      summary: List wellness scores for current user
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 30
+      responses:
+        "200":
+          description: List of wellness scores
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WellnessScore"
+        "401":
+          description: Unauthorized
+
+  /scores/latest:
+    get:
+      operationId: getLatestScores
+      tags: [scores]
+      summary: Get the most recent wellness scores
+      responses:
+        "200":
+          description: Latest wellness scores
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WellnessScore"
+        "401":
+          description: Unauthorized
+        "404":
+          description: No scores found
+
+  /recommendations:
+    get:
+      operationId: listRecommendations
+      tags: [recommendations]
+      summary: List active recommendations for current user
+      responses:
+        "200":
+          description: List of recommendations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Recommendation"
+        "401":
+          description: Unauthorized
+    post:
+      operationId: createRecommendation
+      tags: [recommendations]
+      summary: Create a new recommendation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRecommendationBody"
+      responses:
+        "201":
+          description: Created recommendation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recommendation"
+        "401":
+          description: Unauthorized
+
+  /recommendations/{id}/complete:
+    patch:
+      operationId: completeRecommendation
+      tags: [recommendations]
+      summary: Mark a recommendation as completed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated recommendation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recommendation"
+        "404":
+          description: Not found
+
+  /food-logs:
+    get:
+      operationId: listFoodLogs
+      tags: [food-logs]
+      summary: List food log entries for current user
+      parameters:
+        - name: date
+          in: query
+          schema:
+            type: string
+          description: Filter by date (YYYY-MM-DD)
+        - name: mealType
+          in: query
+          schema:
+            type: string
+          description: Filter by meal type (breakfast|lunch|dinner|snacks)
+      responses:
+        "200":
+          description: List of food log entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FoodLog"
+        "401":
+          description: Unauthorized
+    post:
+      operationId: createFoodLog
+      tags: [food-logs]
+      summary: Log a food/meal entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFoodLogBody"
+      responses:
+        "201":
+          description: Created food log entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FoodLog"
+        "401":
+          description: Unauthorized
+
+  /food-logs/search:
+    get:
+      operationId: searchFoods
+      tags: [food-logs]
+      summary: Search the built-in food database
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Search query
+      responses:
+        "200":
+          description: Matching food items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FoodSearchResult"
+
+  /food-logs/{id}:
+    delete:
+      operationId: deleteFoodLog
+      tags: [food-logs]
+      summary: Delete a food log entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                required:
+                  - success
+        "404":
+          description: Not found
+
+  /symptoms:
+    get:
+      operationId: listSymptomLogs
+      tags: [symptoms]
+      summary: List symptom logs for current user
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 30
+        - name: date
+          in: query
+          schema:
+            type: string
+          description: Filter by exact date (YYYY-MM-DD)
+      responses:
+        "200":
+          description: List of symptom logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SymptomLog"
+        "401":
+          description: Unauthorized
+    post:
+      operationId: createSymptomLog
+      tags: [symptoms]
+      summary: Create or replace today's symptom log
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSymptomLogBody"
+      responses:
+        "201":
+          description: Created symptom log
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SymptomLog"
+        "401":
+          description: Unauthorized
+
+  /symptoms/today:
+    get:
+      operationId: getTodaySymptomLog
+      tags: [symptoms]
+      summary: Get today's symptom log (if it exists)
+      responses:
+        "200":
+          description: Today's symptom log
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SymptomLog"
+        "404":
+          description: No log for today
+
+  /symptoms/{id}:
+    put:
+      operationId: updateSymptomLog
+      tags: [symptoms]
+      summary: Update an existing symptom log
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSymptomLogBody"
+      responses:
+        "200":
+          description: Updated symptom log
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SymptomLog"
+        "404":
+          description: Not found
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard summary with streaks, averages, and recent activity
+      responses:
+        "200":
+          description: Dashboard summary data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+        "401":
+          description: Unauthorized
+
+  /dashboard/score-history:
+    get:
+      operationId: getScoreHistory
+      tags: [dashboard]
+      summary: Get score trend history for analytics charts
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 30
+      responses:
+        "200":
+          description: Score history data points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ScoreHistoryPoint"
+        "401":
+          description: Unauthorized
+
+  /correlations:
+    get:
+      operationId: listCorrelations
+      tags: [correlations]
+      summary: List all correlation insights for current user
+      responses:
+        "200":
+          description: List of correlation insights
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Correlation"
+        "401":
+          description: Unauthorized
+
+  /correlations/compute:
+    post:
+      operationId: computeCorrelations
+      tags: [correlations]
+      summary: Trigger AI correlation engine recalculation
+      responses:
+        "200":
+          description: Computation result with updated correlations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComputeCorrelationsResult"
+        "401":
+          description: Unauthorized
+
+  /correlations/patterns:
+    get:
+      operationId: listCorrelationPatterns
+      tags: [correlations]
+      summary: Get aggregated health pattern summaries by category
+      responses:
+        "200":
+          description: Pattern summaries grouped by category
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CorrelationPattern"
+        "401":
+          description: Unauthorized
+
+  /timeline:
+    get:
+      operationId: getTimeline
+      tags: [timeline]
+      summary: Unified chronological health timeline
+      parameters:
+        - name: before
+          in: query
+          description: Load events before this ISO date string (cursor pagination)
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 30
+        - name: types
+          in: query
+          description: Comma-separated list of event types to include
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Paginated timeline events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimelinePage"
+        "401":
+          description: Unauthorized
+
+  /reports:
+    get:
+      operationId: listReports
+      tags: [reports]
+      summary: List all weekly reports for the current user
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 12
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of weekly reports
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reports:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/WeeklyReport"
+                  total:
+                    type: integer
+                required: [reports, total]
+        "401":
+          description: Unauthorized
+
+  /reports/generate:
+    post:
+      operationId: generateReport
+      tags: [reports]
+      summary: Generate a weekly AI health report
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                weekStart:
+                  type: string
+                  description: "YYYY-MM-DD (Monday). Defaults to last Monday."
+      responses:
+        "200":
+          description: Generated weekly report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeeklyReport"
+        "401":
+          description: Unauthorized
+
+  /reports/latest:
+    get:
+      operationId: getLatestReport
+      tags: [reports]
+      summary: Get the most recent weekly report
+      responses:
+        "200":
+          description: Latest weekly report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeeklyReport"
+        "404":
+          description: No reports found
+        "401":
+          description: Unauthorized
+
+  /reports/{id}:
+    get:
+      operationId: getReport
+      tags: [reports]
+      summary: Get a specific weekly report by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Weekly report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeeklyReport"
+        "404":
+          description: Not found
+        "401":
+          description: Unauthorized
+
+  /sleep-logs/analytics:
+    get:
+      operationId: getSleepAnalytics
+      tags: [sleep]
+      summary: Get sleep analytics and trends
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 30
+      responses:
+        "200":
+          description: Sleep analytics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SleepAnalytics"
+        "401":
+          description: Unauthorized
+
+  /sleep-logs:
+    get:
+      operationId: listSleepLogs
+      tags: [sleep]
+      summary: List sleep logs
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 30
+        - name: from
+          in: query
+          schema:
+            type: string
+            description: YYYY-MM-DD
+        - name: to
+          in: query
+          schema:
+            type: string
+            description: YYYY-MM-DD
+      responses:
+        "200":
+          description: Sleep logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SleepLog"
+        "401":
+          description: Unauthorized
+    post:
+      operationId: createSleepLog
+      tags: [sleep]
+      summary: Create a sleep log entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSleepLogBody"
+      responses:
+        "201":
+          description: Created sleep log
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SleepLog"
+        "400":
+          description: Validation error
+        "401":
+          description: Unauthorized
+
+  /sleep-logs/{id}:
+    put:
+      operationId: updateSleepLog
+      tags: [sleep]
+      summary: Update a sleep log entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSleepLogBody"
+      responses:
+        "200":
+          description: Updated sleep log
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SleepLog"
+        "404":
+          description: Not found
+        "401":
+          description: Unauthorized
+    delete:
+      operationId: deleteSleepLog
+      tags: [sleep]
+      summary: Delete a sleep log entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteSleepLogResponse"
+        "404":
+          description: Not found
+        "401":
+          description: Unauthorized
+
+  /insights:
+    get:
+      operationId: listInsights
+      tags: [insights]
+      summary: List AI insight cards for the current user
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 6
+      responses:
+        "200":
+          description: List of AI insight cards
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListInsightsResponse"
+        "401":
+          description: Unauthorized
+
+  /insights/generate:
+    post:
+      operationId: generateInsights
+      tags: [insights]
+      summary: Generate or refresh AI insight cards for this week
+      responses:
+        "200":
+          description: Generated insights
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerateInsightsResponse"
+        "401":
+          description: Unauthorized
+
+  /habit-logs/analytics:
+    get:
+      operationId: getHabitAnalytics
+      tags: [habits]
+      summary: Get habit streaks, weekly consistency, and achievements
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 84
+      responses:
+        "200":
+          description: Habit analytics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HabitAnalytics"
+        "401":
+          description: Unauthorized
+
+  /habit-logs/achievements:
+    get:
+      operationId: listHabitAchievements
+      tags: [habits]
+      summary: List earned habit achievements
+      responses:
+        "200":
+          description: Achievements
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HabitAchievement"
+        "401":
+          description: Unauthorized
+
+  /habit-logs/today:
+    get:
+      operationId: getTodayHabits
+      tags: [habits]
+      summary: Get today's habit logs
+      responses:
+        "200":
+          description: Today's habits
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HabitLog"
+        "401":
+          description: Unauthorized
+
+  /habit-logs:
+    get:
+      operationId: listHabitLogs
+      tags: [habits]
+      summary: List habit logs
+      parameters:
+        - name: habitType
+          in: query
+          schema:
+            type: string
+        - name: from
+          in: query
+          schema:
+            type: string
+        - name: to
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 90
+      responses:
+        "200":
+          description: Habit logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HabitLog"
+        "401":
+          description: Unauthorized
+    post:
+      operationId: upsertHabitLog
+      tags: [habits]
+      summary: Create or update a habit log for a specific date and type
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertHabitLogBody"
+      responses:
+        "200":
+          description: Upserted habit log
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HabitLog"
+        "400":
+          description: Validation error
+        "401":
+          description: Unauthorized
+
+  /habit-logs/{id}:
+    delete:
+      operationId: deleteHabitLog
+      tags: [habits]
+      summary: Delete a habit log
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteHabitLogResponse"
+        "404":
+          description: Not found
+        "401":
+          description: Unauthorized
+
+  /predictions:
+    get:
+      operationId: listPredictions
+      tags: [predictions]
+      summary: List current wellness predictions for the user
+      responses:
+        "200":
+          description: Wellness predictions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListPredictionsResponse"
+        "401":
+          description: Unauthorized
+
+  /predictions/compute:
+    post:
+      operationId: computePredictions
+      tags: [predictions]
+      summary: Compute fresh wellness predictions from user data
+      responses:
+        "200":
+          description: Computed predictions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComputePredictionsResponse"
+        "401":
+          description: Unauthorized
+
+  /coach/messages:
+    get:
+      operationId: listCoachMessages
+      tags: [coach]
+      summary: List conversation history with the AI wellness coach
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 60
+      responses:
+        "200":
+          description: Message history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListCoachMessagesResponse"
+        "401":
+          description: Unauthorized
+    delete:
+      operationId: clearCoachMessages
+      tags: [coach]
+      summary: Clear conversation history
+      responses:
+        "200":
+          description: Cleared
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClearCoachMessagesResponse"
+        "401":
+          description: Unauthorized
+
+  /coach/messages/send:
+    post:
+      operationId: sendCoachMessage
+      tags: [coach]
+      summary: Send a message to the AI wellness coach
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendCoachMessageBody"
+      responses:
+        "200":
+          description: AI coach response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SendCoachMessageResponse"
+        "401":
+          description: Unauthorized
+
+  /coach/goals:
+    get:
+      operationId: listCoachGoals
+      tags: [coach]
+      summary: List wellness goals
+      responses:
+        "200":
+          description: Goals list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CoachGoal"
+        "401":
+          description: Unauthorized
+    post:
+      operationId: createCoachGoal
+      tags: [coach]
+      summary: Create a new wellness goal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCoachGoalBody"
+      responses:
+        "201":
+          description: Created goal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoachGoal"
+        "401":
+          description: Unauthorized
+
+  /coach/goals/{id}:
+    put:
+      operationId: updateCoachGoal
+      tags: [coach]
+      summary: Update goal progress or mark complete
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCoachGoalBody"
+      responses:
+        "200":
+          description: Updated goal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoachGoal"
+        "401":
+          description: Unauthorized
+    delete:
+      operationId: deleteCoachGoal
+      tags: [coach]
+      summary: Delete a wellness goal
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                required: [success]
+        "401":
+          description: Unauthorized
+
+  /subscriptions/plans:
+    get:
+      operationId: listSubscriptionPlans
+      tags: [subscriptions]
+      summary: List all available subscription plans
+      security: []
+      responses:
+        "200":
+          description: List of plans
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  plans:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SubscriptionPlan"
+                required: [plans]
+
+  /subscriptions/current:
+    get:
+      operationId: getCurrentSubscription
+      tags: [subscriptions]
+      summary: Get current user subscription
+      responses:
+        "200":
+          description: Current subscription and plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrentSubscriptionResponse"
+        "401":
+          description: Unauthorized
+
+  /subscriptions/checkout:
+    post:
+      operationId: createCheckoutSession
+      tags: [subscriptions]
+      summary: Create a Stripe checkout session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                planId:
+                  type: integer
+                billingInterval:
+                  type: string
+                  enum: [monthly, yearly]
+              required: [planId, billingInterval]
+      responses:
+        "200":
+          description: Checkout URL
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url:
+                    type: string
+                required: [url]
+        "401":
+          description: Unauthorized
+
+  /subscriptions/portal:
+    post:
+      operationId: createBillingPortalSession
+      tags: [subscriptions]
+      summary: Create a Stripe billing portal session
+      responses:
+        "200":
+          description: Portal URL
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url:
+                    type: string
+                required: [url]
+        "401":
+          description: Unauthorized
+
+  /subscriptions/cancel:
+    post:
+      operationId: cancelSubscription
+      tags: [subscriptions]
+      summary: Cancel subscription at period end
+      responses:
+        "200":
+          description: Canceled
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  cancelAtPeriodEnd:
+                    type: boolean
+                required: [success, cancelAtPeriodEnd]
+        "401":
+          description: Unauthorized
+
+  /subscriptions/webhook:
+    post:
+      operationId: handleStripeWebhook
+      tags: [subscriptions]
+      summary: Handle Stripe webhook events
+      security: []
+      responses:
+        "200":
+          description: Webhook received
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  received:
+                    type: boolean
+                required: [received]
+
+  /tenants/my:
+    get:
+      operationId: getMyTenant
+      tags: [tenants]
+      summary: Get the tenant the current user owns or belongs to
+      responses:
+        "200":
+          description: Tenant with branding
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantWithBranding"
+        "404":
+          description: No tenant found
+        "401":
+          description: Unauthorized
+
+  /tenants:
+    post:
+      operationId: createTenant
+      tags: [tenants]
+      summary: Create a new tenant (business account)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                slug:
+                  type: string
+                customDomain:
+                  type: ["string", "null"]
+              required: [name, slug]
+      responses:
+        "201":
+          description: Tenant created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantWithBranding"
+        "400":
+          description: Invalid input or slug already taken
+        "401":
+          description: Unauthorized
+
+  /tenants/{id}/branding:
+    get:
+      operationId: getTenantBranding
+      tags: [tenants]
+      summary: Get branding for a tenant
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Branding settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantBranding"
+        "404":
+          description: Not found
+    put:
+      operationId: updateTenantBranding
+      tags: [tenants]
+      summary: Update branding for a tenant (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTenantBrandingBody"
+      responses:
+        "200":
+          description: Updated branding
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantBranding"
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+
+  /tenants/{id}:
+    put:
+      operationId: updateTenant
+      tags: [tenants]
+      summary: Update tenant settings (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                customDomain:
+                  type: ["string", "null"]
+              required: [name]
+      responses:
+        "200":
+          description: Updated tenant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantWithBranding"
+        "403":
+          description: Forbidden
+
+  /tenants/{id}/members:
+    get:
+      operationId: listTenantMembers
+      tags: [tenants]
+      summary: List members of a tenant
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of members
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  members:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/TenantMember"
+                required: [members]
+    post:
+      operationId: inviteTenantMember
+      tags: [tenants]
+      summary: Invite a user to a tenant by email
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+              required: [email]
+      responses:
+        "200":
+          description: Invite sent or member added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantMember"
+        "403":
+          description: Forbidden
+
+  /tenants/{id}/members/{memberId}:
+    delete:
+      operationId: removeTenantMember
+      tags: [tenants]
+      summary: Remove a member from a tenant
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Member removed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                required: [ok]
+        "403":
+          description: Forbidden
+
+  /analytics/advanced:
+    get:
+      operationId: getAdvancedAnalytics
+      tags: [analytics]
+      summary: Get comprehensive advanced analytics data
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 90
+      responses:
+        "200":
+          description: Advanced analytics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdvancedAnalyticsResponse"
+
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: [notifications]
+      summary: List user notifications with unread count
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Notifications list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationsListResponse"
+    delete:
+      operationId: clearAllNotifications
+      tags: [notifications]
+      summary: Clear all notifications
+      responses:
+        "200":
+          description: Cleared
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                required: [ok]
+
+  /notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      tags: [notifications]
+      summary: Mark all notifications as read
+      responses:
+        "200":
+          description: Marked read
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                required: [ok]
+
+  /notifications/evaluate:
+    post:
+      operationId: evaluateNotifications
+      tags: [notifications]
+      summary: Trigger AI evaluation to generate smart notifications
+      responses:
+        "200":
+          description: Evaluation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvaluateNotificationsResponse"
+
+  /notifications/preferences:
+    get:
+      operationId: getNotificationPreferences
+      tags: [notifications]
+      summary: Get user notification preferences
+      responses:
+        "200":
+          description: Preferences
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationPreferences"
+    put:
+      operationId: updateNotificationPreferences
+      tags: [notifications]
+      summary: Update notification preferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateNotificationPreferencesBody"
+      responses:
+        "200":
+          description: Updated preferences
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationPreferences"
+
+  /notifications/{id}/read:
+    put:
+      operationId: markNotificationRead
+      tags: [notifications]
+      summary: Mark a single notification as read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Marked read
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                required: [ok]
+
+  /notifications/{id}:
+    delete:
+      operationId: deleteNotification
+      tags: [notifications]
+      summary: Delete a notification
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                required: [ok]
+
+  /business/clients:
+    get:
+      operationId: listBusinessClients
+      tags: [business]
+      summary: List all clients for the current business user
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: businessType
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of clients
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BusinessClient"
+        "401":
+          description: Unauthorized
+    post:
+      operationId: createBusinessClient
+      tags: [business]
+      summary: Add a new client
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBusinessClientBody"
+      responses:
+        "201":
+          description: Created client
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BusinessClient"
+        "401":
+          description: Unauthorized
+
+  /business/clients/{clientId}:
+    get:
+      operationId: getBusinessClient
+      tags: [business]
+      summary: Get a single client with their notes
+      parameters:
+        - name: clientId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Client detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BusinessClientDetail"
+        "404":
+          description: Not found
+    put:
+      operationId: updateBusinessClient
+      tags: [business]
+      summary: Update a client
+      parameters:
+        - name: clientId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBusinessClientBody"
+      responses:
+        "200":
+          description: Updated client
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BusinessClient"
+    delete:
+      operationId: deleteBusinessClient
+      tags: [business]
+      summary: Remove a client
+      parameters:
+        - name: clientId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                required: [ok]
+
+  /business/clients/{clientId}/notes:
+    get:
+      operationId: listClientNotes
+      tags: [business]
+      summary: List appointment notes for a client
+      parameters:
+        - name: clientId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Notes list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AppointmentNote"
+    post:
+      operationId: createClientNote
+      tags: [business]
+      summary: Create a note for a client
+      parameters:
+        - name: clientId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateNoteBody"
+      responses:
+        "201":
+          description: Created note
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentNote"
+
+  /business/clients/{clientId}/notes/{noteId}:
+    put:
+      operationId: updateClientNote
+      tags: [business]
+      summary: Update an appointment note
+      parameters:
+        - name: clientId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: noteId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateNoteBody"
+      responses:
+        "200":
+          description: Updated note
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentNote"
+    delete:
+      operationId: deleteClientNote
+      tags: [business]
+      summary: Delete an appointment note
+      parameters:
+        - name: clientId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: noteId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                required: [ok]
+
+  /business/analytics:
+    get:
+      operationId: getBusinessAnalytics
+      tags: [business]
+      summary: Get business analytics overview
+      responses:
+        "200":
+          description: Analytics data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BusinessAnalytics"
+        "401":
+          description: Unauthorized
+
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Platform-wide stats for global admins
+      responses:
+        "200":
+          description: Admin stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+        "403":
+          description: Forbidden
+
+  /admin/users:
+    get:
+      operationId: listAdminUsers
+      tags: [admin]
+      summary: List all users with subscription and tenant info
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: User list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserList"
+        "403":
+          description: Forbidden
+
+  /admin/users/{id}:
+    put:
+      operationId: updateAdminUser
+      tags: [admin]
+      summary: Update a user (toggle admin, update fields)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUpdateUserBody"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+        "403":
+          description: Forbidden
+
+  /admin/subscriptions:
+    get:
+      operationId: listAdminSubscriptions
+      tags: [admin]
+      summary: List all subscriptions across the platform
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Subscription list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AdminSubscription"
+                required: [total, items]
+        "403":
+          description: Forbidden
+
+  /admin/tenants:
+    get:
+      operationId: listAdminTenants
+      tags: [admin]
+      summary: List all business tenants
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Tenant list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminTenant"
+        "403":
+          description: Forbidden
+
+  /admin/engagement:
+    get:
+      operationId: getAdminEngagement
+      tags: [admin]
+      summary: Platform engagement analytics
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 30
+      responses:
+        "200":
+          description: Engagement data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminEngagement"
+        "403":
+          description: Forbidden
+
+  /admin/notifications:
+    get:
+      operationId: listAdminNotifications
+      tags: [admin]
+      summary: List all platform notifications
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: severity
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AdminNotificationItem"
+                required: [total, items]
+        "403":
+          description: Forbidden
+
+  /admin/notifications/broadcast:
+    post:
+      operationId: broadcastAdminNotification
+      tags: [admin]
+      summary: Broadcast a notification to all users
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BroadcastNotificationBody"
+      responses:
+        "200":
+          description: Broadcast result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sent:
+                    type: integer
+                required: [sent]
+        "403":
+          description: Forbidden
+
+  /admin/bootstrap:
+    post:
+      operationId: bootstrapAdmin
+      tags: [admin]
+      summary: Self-promote to admin if no admins exist
+      responses:
+        "200":
+          description: Result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  message:
+                    type: string
+                required: [ok, message]
+
+components:
+  schemas:
+    TenantWithBranding:
+      type: object
+      properties:
+        tenant:
+          $ref: "#/components/schemas/TenantInfo"
+        branding:
+          oneOf:
+            - $ref: "#/components/schemas/TenantBranding"
+            - type: "null"
+        role:
+          type: string
+      required: [tenant, role]
+
+    TenantInfo:
+      type: object
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        name:
+          type: string
+        ownerUserId:
+          type: integer
+        customDomain:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required: [id, slug, name, ownerUserId, isActive, createdAt, updatedAt]
+
+    TenantBranding:
+      type: object
+      properties:
+        id:
+          type: integer
+        tenantId:
+          type: integer
+        dashboardName:
+          type: string
+        logoUrl:
+          type: ["string", "null"]
+        faviconUrl:
+          type: ["string", "null"]
+        primaryColor:
+          type: string
+        secondaryColor:
+          type: string
+        accentColor:
+          type: string
+        backgroundColor:
+          type: string
+        textColor:
+          type: string
+        fontFamily:
+          type: string
+        borderRadius:
+          type: string
+        customCss:
+          type: ["string", "null"]
+        updatedAt:
+          type: string
+      required: [id, tenantId, dashboardName, primaryColor, secondaryColor, accentColor, backgroundColor, textColor, fontFamily, borderRadius, updatedAt]
+
+    UpdateTenantBrandingBody:
+      type: object
+      properties:
+        dashboardName:
+          type: string
+        logoUrl:
+          type: ["string", "null"]
+        faviconUrl:
+          type: ["string", "null"]
+        primaryColor:
+          type: string
+        secondaryColor:
+          type: string
+        accentColor:
+          type: string
+        backgroundColor:
+          type: string
+        textColor:
+          type: string
+        fontFamily:
+          type: string
+        borderRadius:
+          type: string
+        customCss:
+          type: ["string", "null"]
+
+    TenantMember:
+      type: object
+      properties:
+        id:
+          type: integer
+        tenantId:
+          type: integer
+        userId:
+          type: integer
+        role:
+          type: string
+        invitedEmail:
+          type: ["string", "null"]
+        joinedAt:
+          type: string
+        userName:
+          type: ["string", "null"]
+        userEmail:
+          type: ["string", "null"]
+        userAvatar:
+          type: ["string", "null"]
+      required: [id, tenantId, userId, role, joinedAt]
+
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        clerkId:
+          type: string
+        name:
+          type: ["string", "null"]
+        email:
+          type: string
+        avatarUrl:
+          type: ["string", "null"]
+        bio:
+          type: ["string", "null"]
+        dateOfBirth:
+          type: ["string", "null"]
+        fitnessGoal:
+          type: ["string", "null"]
+        isGlobalAdmin:
+          type: boolean
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - clerkId
+        - email
+        - isGlobalAdmin
+        - createdAt
+        - updatedAt
+
+    UpdateUserProfileBody:
+      type: object
+      properties:
+        name:
+          type: string
+        bio:
+          type: string
+        dateOfBirth:
+          type: string
+        fitnessGoal:
+          type: string
+
+    Checkin:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        date:
+          type: string
+        gutHealth:
+          type: integer
+          description: Digestion quality score 1-10
+        skinHealth:
+          type: integer
+          description: Skin condition score 1-10
+        habitScore:
+          type: integer
+          description: Habit adherence score 1-10
+        fitnessScore:
+          type: integer
+          description: Exercise activity score 1-10
+        sleepQuality:
+          type: ["integer", "null"]
+          description: Sleep quality score 1-10
+        stressLevel:
+          type: ["integer", "null"]
+          description: Stress level score 1-10 (1=very stressed, 10=no stress)
+        energyLevel:
+          type: ["integer", "null"]
+          description: Energy level score 1-10
+        mood:
+          type: ["string", "null"]
+        sleepHours:
+          type: ["number", "null"]
+        waterIntake:
+          type: ["number", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - userId
+        - date
+        - gutHealth
+        - skinHealth
+        - habitScore
+        - fitnessScore
+        - createdAt
+
+    CreateCheckinBody:
+      type: object
+      properties:
+        date:
+          type: string
+        gutHealth:
+          type: integer
+          description: Digestion quality 1-10
+        skinHealth:
+          type: integer
+          description: Skin condition 1-10
+        habitScore:
+          type: integer
+          description: Habit adherence 1-10
+        fitnessScore:
+          type: integer
+          description: Exercise activity 1-10
+        sleepQuality:
+          type: integer
+          description: Sleep quality 1-10
+        stressLevel:
+          type: integer
+          description: Stress level 1-10
+        energyLevel:
+          type: integer
+          description: Energy level 1-10
+        mood:
+          type: string
+        sleepHours:
+          type: number
+        waterIntake:
+          type: number
+        notes:
+          type: string
+      required:
+        - date
+        - gutHealth
+        - skinHealth
+        - habitScore
+        - fitnessScore
+
+    WellnessScore:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        date:
+          type: string
+        overallScore:
+          type: number
+        gutScore:
+          type: number
+        skinScore:
+          type: number
+        habitScore:
+          type: number
+        fitnessScore:
+          type: number
+        createdAt:
+          type: string
+      required:
+        - id
+        - userId
+        - date
+        - overallScore
+        - gutScore
+        - skinScore
+        - habitScore
+        - fitnessScore
+        - createdAt
+
+    Recommendation:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        date:
+          type: string
+          description: "YYYY-MM-DD — the day this recommendation was generated"
+        category:
+          type: string
+          description: "gut | skin | habit | fitness | general"
+        title:
+          type: string
+        description:
+          type: string
+        scoreImpact:
+          type: ["string", "null"]
+          description: "comma-separated score keys this recommendation helps, e.g. 'gut,skin'"
+        priority:
+          type: string
+          description: "low | medium | high"
+        completed:
+          type: boolean
+        completedAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - userId
+        - date
+        - category
+        - title
+        - description
+        - priority
+        - completed
+        - createdAt
+
+    CreateRecommendationBody:
+      type: object
+      properties:
+        date:
+          type: string
+        category:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        scoreImpact:
+          type: string
+        priority:
+          type: string
+      required:
+        - date
+        - category
+        - title
+        - description
+        - priority
+
+    DashboardSummary:
+      type: object
+      properties:
+        currentStreak:
+          type: integer
+          description: Consecutive days with check-ins
+        totalCheckins:
+          type: integer
+        averageOverallScore:
+          type: ["number", "null"]
+        averageGutScore:
+          type: ["number", "null"]
+        averageSkinScore:
+          type: ["number", "null"]
+        averageHabitScore:
+          type: ["number", "null"]
+        averageFitnessScore:
+          type: ["number", "null"]
+        pendingRecommendations:
+          type: integer
+        lastCheckinDate:
+          type: ["string", "null"]
+        weeklyTrend:
+          type: ["number", "null"]
+          description: Percentage change in overall score vs previous week
+      required:
+        - currentStreak
+        - totalCheckins
+        - pendingRecommendations
+
+    SymptomLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        date:
+          type: string
+        acneSeverity:
+          type: ["integer", "null"]
+          description: "0=clear, 10=severe"
+        bloating:
+          type: ["integer", "null"]
+          description: "0=none, 10=severe"
+        fatigue:
+          type: ["integer", "null"]
+          description: "0=energized, 10=exhausted"
+        mood:
+          type: ["integer", "null"]
+          description: "0=terrible, 10=amazing"
+        moodEmoji:
+          type: ["string", "null"]
+        stress:
+          type: ["integer", "null"]
+          description: "0=no stress, 10=extreme stress"
+        digestionQuality:
+          type: ["integer", "null"]
+          description: "0=terrible, 10=excellent"
+        brainFog:
+          type: ["integer", "null"]
+          description: "0=crystal clear, 10=severe fog"
+        cravings:
+          type: ["integer", "null"]
+          description: "0=no cravings, 10=intense cravings"
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - userId
+        - date
+        - createdAt
+
+    CreateSymptomLogBody:
+      type: object
+      properties:
+        date:
+          type: string
+          description: "YYYY-MM-DD"
+        acneSeverity:
+          type: integer
+        bloating:
+          type: integer
+        fatigue:
+          type: integer
+        mood:
+          type: integer
+        moodEmoji:
+          type: string
+        stress:
+          type: integer
+        digestionQuality:
+          type: integer
+        brainFog:
+          type: integer
+        cravings:
+          type: integer
+        notes:
+          type: string
+      required:
+        - date
+
+    FoodLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        foodName:
+          type: string
+        category:
+          type: ["string", "null"]
+        mealType:
+          type: string
+          description: "breakfast | lunch | dinner | snacks"
+        calories:
+          type: ["integer", "null"]
+        sugarEstimate:
+          type: ["number", "null"]
+          description: Sugar in grams
+        hasDairy:
+          type: boolean
+        hasGluten:
+          type: boolean
+        processedScore:
+          type: ["integer", "null"]
+          description: "0=whole food, 10=ultra-processed"
+        notes:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        loggedAt:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - userId
+        - foodName
+        - mealType
+        - hasDairy
+        - hasGluten
+        - loggedAt
+        - createdAt
+
+    CreateFoodLogBody:
+      type: object
+      properties:
+        foodName:
+          type: string
+        category:
+          type: string
+        mealType:
+          type: string
+          description: "breakfast | lunch | dinner | snacks"
+        calories:
+          type: integer
+        sugarEstimate:
+          type: number
+        hasDairy:
+          type: boolean
+        hasGluten:
+          type: boolean
+        processedScore:
+          type: integer
+        notes:
+          type: string
+        imageUrl:
+          type: string
+        loggedAt:
+          type: string
+          description: ISO datetime string; defaults to now
+      required:
+        - foodName
+        - mealType
+
+    FoodSearchResult:
+      type: object
+      properties:
+        name:
+          type: string
+        category:
+          type: string
+        calories:
+          type: integer
+        sugarEstimate:
+          type: number
+        hasDairy:
+          type: boolean
+        hasGluten:
+          type: boolean
+        processedScore:
+          type: integer
+      required:
+        - name
+        - category
+        - calories
+        - sugarEstimate
+        - hasDairy
+        - hasGluten
+        - processedScore
+
+    WeeklyReport:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        weekStart:
+          type: string
+        weekEnd:
+          type: string
+        generatedAt:
+          type: string
+        avgOverallScore:
+          type: ["number", "null"]
+        avgGutScore:
+          type: ["number", "null"]
+        avgSkinScore:
+          type: ["number", "null"]
+        avgHabitScore:
+          type: ["number", "null"]
+        avgFitnessScore:
+          type: ["number", "null"]
+        deltaOverall:
+          type: ["number", "null"]
+        deltaGut:
+          type: ["number", "null"]
+        deltaSkin:
+          type: ["number", "null"]
+        deltaHabit:
+          type: ["number", "null"]
+        deltaFitness:
+          type: ["number", "null"]
+        avgSleepHours:
+          type: ["number", "null"]
+        avgSleepQuality:
+          type: ["number", "null"]
+        avgWaterIntake:
+          type: ["number", "null"]
+        avgStressLevel:
+          type: ["number", "null"]
+        avgEnergyLevel:
+          type: ["number", "null"]
+        avgMood:
+          type: ["number", "null"]
+        avgFatigue:
+          type: ["number", "null"]
+        avgBloating:
+          type: ["number", "null"]
+        avgAcneSeverity:
+          type: ["number", "null"]
+        avgDigestionQuality:
+          type: ["number", "null"]
+        avgBrainFog:
+          type: ["number", "null"]
+        checkinCount:
+          type: integer
+        mealCount:
+          type: integer
+        symptomCount:
+          type: integer
+        insights:
+          type: ["array", "null"]
+          items:
+            type: string
+        foodTriggers:
+          type: ["array", "null"]
+          items:
+            type: object
+            additionalProperties: {}
+        symptomTriggers:
+          type: ["array", "null"]
+          items:
+            type: object
+            additionalProperties: {}
+        recommendations:
+          type: ["array", "null"]
+          items:
+            type: object
+            additionalProperties: {}
+        aiSummary:
+          type: ["string", "null"]
+        scoreTimeline:
+          type: ["array", "null"]
+          items:
+            type: object
+            additionalProperties: {}
+        topFoods:
+          type: ["array", "null"]
+          items:
+            type: object
+            additionalProperties: {}
+        symptomHeatmap:
+          type: ["array", "null"]
+          items:
+            type: object
+            additionalProperties: {}
+        pdfUrl:
+          type: ["string", "null"]
+        isComplete:
+          type: boolean
+      required:
+        - id
+        - userId
+        - weekStart
+        - weekEnd
+        - generatedAt
+        - checkinCount
+        - mealCount
+        - symptomCount
+        - isComplete
+
+    TimelineEvent:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique event id (type:sourceId)
+        type:
+          type: string
+          description: "meal | symptom | checkin | score | recommendation"
+        date:
+          type: string
+          description: YYYY-MM-DD
+        time:
+          type: ["string", "null"]
+          description: ISO datetime string for precise ordering
+        title:
+          type: string
+        subtitle:
+          type: ["string", "null"]
+        category:
+          type: ["string", "null"]
+        score:
+          type: ["number", "null"]
+        scoreLabel:
+          type: ["string", "null"]
+        metadata:
+          type: object
+          description: Type-specific extra fields
+          additionalProperties: {}
+      required:
+        - id
+        - type
+        - date
+        - title
+
+    TimelinePage:
+      type: object
+      properties:
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimelineEvent"
+        nextCursor:
+          type: ["string", "null"]
+          description: Pass as `before` param to load next page
+        hasMore:
+          type: boolean
+      required:
+        - events
+        - hasMore
+
+    Correlation:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        factorKey:
+          type: string
+        factorLabel:
+          type: string
+        outcomeKey:
+          type: string
+        outcomeLabel:
+          type: string
+        correlation:
+          type: number
+          description: Pearson r coefficient (-1 to 1)
+        sampleSize:
+          type: integer
+        confidence:
+          type: string
+          description: "low | medium | high"
+        direction:
+          type: string
+          description: "positive | negative"
+        insight:
+          type: string
+          description: Human-readable insight
+        category:
+          type: string
+          description: "gut | skin | energy | mental | nutrition | lifestyle"
+        isAlert:
+          type: boolean
+        computedAt:
+          type: string
+      required:
+        - id
+        - userId
+        - factorKey
+        - factorLabel
+        - outcomeKey
+        - outcomeLabel
+        - correlation
+        - sampleSize
+        - confidence
+        - direction
+        - insight
+        - category
+        - isAlert
+        - computedAt
+
+    CorrelationPattern:
+      type: object
+      properties:
+        category:
+          type: string
+        topFactor:
+          type: string
+        topOutcome:
+          type: string
+        avgCorrelation:
+          type: number
+        alertCount:
+          type: integer
+        insightCount:
+          type: integer
+      required:
+        - category
+        - topFactor
+        - topOutcome
+        - avgCorrelation
+        - alertCount
+        - insightCount
+
+    ComputeCorrelationsResult:
+      type: object
+      properties:
+        computed:
+          type: integer
+          description: Total number of correlations computed
+        alerts:
+          type: integer
+          description: Number of strong-correlation alerts
+        correlations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Correlation"
+      required:
+        - computed
+        - alerts
+        - correlations
+
+    ScoreHistoryPoint:
+      type: object
+      properties:
+        date:
+          type: string
+        overallScore:
+          type: ["number", "null"]
+        gutScore:
+          type: ["number", "null"]
+        skinScore:
+          type: ["number", "null"]
+        habitScore:
+          type: ["number", "null"]
+        fitnessScore:
+          type: ["number", "null"]
+      required:
+        - date
+
+    SleepLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        date:
+          type: string
+          description: YYYY-MM-DD
+        bedtime:
+          type: string
+          description: "HH:MM (24h)"
+        wakeTime:
+          type: string
+          description: "HH:MM (24h)"
+        durationMinutes:
+          type: integer
+        quality:
+          type: integer
+          description: 1-10
+        deepSleepMinutes:
+          type: ["integer", "null"]
+        remSleepMinutes:
+          type: ["integer", "null"]
+        awakenings:
+          type: ["integer", "null"]
+        sleepScore:
+          type: ["number", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - userId
+        - date
+        - bedtime
+        - wakeTime
+        - durationMinutes
+        - quality
+        - createdAt
+
+    CreateSleepLogBody:
+      type: object
+      properties:
+        date:
+          type: string
+          description: YYYY-MM-DD
+        bedtime:
+          type: string
+          description: "HH:MM (24h)"
+        wakeTime:
+          type: string
+          description: "HH:MM (24h)"
+        durationMinutes:
+          type: integer
+        quality:
+          type: integer
+          minimum: 1
+          maximum: 10
+        deepSleepMinutes:
+          type: integer
+        remSleepMinutes:
+          type: integer
+        awakenings:
+          type: integer
+        notes:
+          type: string
+      required:
+        - date
+        - bedtime
+        - wakeTime
+        - durationMinutes
+        - quality
+
+    UpdateSleepLogBody:
+      type: object
+      properties:
+        date:
+          type: string
+        bedtime:
+          type: string
+        wakeTime:
+          type: string
+        durationMinutes:
+          type: integer
+        quality:
+          type: integer
+          minimum: 1
+          maximum: 10
+        deepSleepMinutes:
+          type: integer
+        remSleepMinutes:
+          type: integer
+        awakenings:
+          type: integer
+        notes:
+          type: string
+
+    DeleteSleepLogResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+      required:
+        - success
+
+    SleepTrendPoint:
+      type: object
+      properties:
+        date:
+          type: string
+        durationMinutes:
+          type: integer
+        quality:
+          type: integer
+        sleepScore:
+          type: ["number", "null"]
+      required:
+        - date
+        - durationMinutes
+        - quality
+
+    SleepAnalytics:
+      type: object
+      properties:
+        avgDurationMinutes:
+          type: ["integer", "null"]
+        avgQuality:
+          type: ["number", "null"]
+        avgSleepScore:
+          type: ["number", "null"]
+        sleepDebtMinutes:
+          type: ["integer", "null"]
+        consistencyScore:
+          type: ["integer", "null"]
+        trend:
+          type: array
+          items:
+            $ref: "#/components/schemas/SleepTrendPoint"
+        bedtimePattern:
+          type: ["string", "null"]
+        wakePattern:
+          type: ["string", "null"]
+        totalLogs:
+          type: integer
+        wellnessCorrelation:
+          type: ["number", "null"]
+      required:
+        - trend
+        - totalLogs
+
+    ListSleepLogsQueryParams:
+      type: object
+      properties:
+        limit:
+          type: integer
+        from:
+          type: string
+        to:
+          type: string
+
+    AiInsight:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        title:
+          type: string
+        explanation:
+          type: string
+        actionText:
+          type: string
+        insightType:
+          type: string
+          description: "correlation | habit | sleep | nutrition"
+        factorKey:
+          type: ["string", "null"]
+        outcomeKey:
+          type: ["string", "null"]
+        correlationR:
+          type: ["number", "null"]
+        confidenceScore:
+          type: integer
+          description: 0-100
+        weekNumber:
+          type: string
+        generatedAt:
+          type: string
+      required:
+        - id
+        - userId
+        - title
+        - explanation
+        - actionText
+        - insightType
+        - confidenceScore
+        - weekNumber
+        - generatedAt
+
+    ListInsightsResponse:
+      type: object
+      properties:
+        insights:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiInsight"
+        weekNumber:
+          type: string
+        generatedAt:
+          type: ["string", "null"]
+      required:
+        - insights
+        - weekNumber
+
+    GenerateInsightsResponse:
+      type: object
+      properties:
+        insights:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiInsight"
+        weekNumber:
+          type: string
+      required:
+        - insights
+        - weekNumber
+
+    HabitLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        date:
+          type: string
+          description: YYYY-MM-DD
+        habitType:
+          type: string
+          description: "hydration | workout | meditation | steps | food_discipline | sleep_consistency"
+        value:
+          type: ["number", "null"]
+          description: "Litres, step count, minutes, or score depending on habitType"
+        completed:
+          type: boolean
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - userId
+        - date
+        - habitType
+        - completed
+        - createdAt
+        - updatedAt
+
+    UpsertHabitLogBody:
+      type: object
+      properties:
+        date:
+          type: string
+          description: YYYY-MM-DD (defaults to today)
+        habitType:
+          type: string
+          description: "hydration | workout | meditation | steps | food_discipline | sleep_consistency"
+        value:
+          type: number
+        completed:
+          type: boolean
+        notes:
+          type: string
+      required:
+        - habitType
+
+    DeleteHabitLogResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+      required:
+        - success
+
+    HabitAchievement:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        achievementKey:
+          type: string
+        achievementName:
+          type: string
+        description:
+          type: string
+        iconName:
+          type: string
+        habitType:
+          type: ["string", "null"]
+        earnedAt:
+          type: string
+      required:
+        - id
+        - userId
+        - achievementKey
+        - achievementName
+        - description
+        - iconName
+        - earnedAt
+
+    HabitStat:
+      type: object
+      properties:
+        habitType:
+          type: string
+        currentStreak:
+          type: integer
+        longestStreak:
+          type: integer
+        weeklyConsistency:
+          type: integer
+          description: 0-100 percent
+      required:
+        - habitType
+        - currentStreak
+        - longestStreak
+        - weeklyConsistency
+
+    HabitCalendarDay:
+      type: object
+      properties:
+        date:
+          type: string
+        completedCount:
+          type: integer
+        totalHabits:
+          type: integer
+      required:
+        - date
+        - completedCount
+        - totalHabits
+
+    HabitAnalytics:
+      type: object
+      properties:
+        overallWeeklyConsistency:
+          type: integer
+          description: 0-100 overall weekly score
+        perfectDays:
+          type: integer
+        totalLogs:
+          type: integer
+        habits:
+          type: array
+          items:
+            $ref: "#/components/schemas/HabitStat"
+        calendarDays:
+          type: array
+          items:
+            $ref: "#/components/schemas/HabitCalendarDay"
+      required:
+        - overallWeeklyConsistency
+        - perfectDays
+        - totalLogs
+        - habits
+        - calendarDays
+
+    ListHabitLogsQueryParams:
+      type: object
+      properties:
+        habitType:
+          type: string
+        from:
+          type: string
+        to:
+          type: string
+        limit:
+          type: integer
+
+    KeyFactor:
+      type: object
+      properties:
+        label:
+          type: string
+        impact:
+          type: string
+          description: "positive | negative | neutral"
+        value:
+          type: string
+        weight:
+          type: integer
+          description: 0-100 relative importance
+      required: [label, impact, value, weight]
+
+    ForecastPoint:
+      type: object
+      properties:
+        date:
+          type: string
+        value:
+          type: number
+        lower:
+          type: number
+        upper:
+          type: number
+        isProjected:
+          type: boolean
+      required: [date, value, lower, upper, isProjected]
+
+    WellnessPrediction:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        predictionType:
+          type: string
+          description: "acne_flare | gut_imbalance | sleep_decline | fatigue | burnout | low_energy"
+        riskLevel:
+          type: string
+          description: "low | moderate | high | critical"
+        riskScore:
+          type: integer
+          description: 0-100
+        confidenceScore:
+          type: integer
+          description: 0-100
+        headline:
+          type: string
+        explanation:
+          type: string
+        recommendedAction:
+          type: string
+        keyFactors:
+          type: array
+          items:
+            $ref: "#/components/schemas/KeyFactor"
+        forecastData:
+          type: array
+          items:
+            $ref: "#/components/schemas/ForecastPoint"
+        alertTriggered:
+          type: boolean
+        forecastHorizon:
+          type: integer
+        computedAt:
+          type: string
+        expiresAt:
+          type: string
+      required:
+        - id
+        - userId
+        - predictionType
+        - riskLevel
+        - riskScore
+        - confidenceScore
+        - headline
+        - explanation
+        - recommendedAction
+        - keyFactors
+        - forecastData
+        - alertTriggered
+        - forecastHorizon
+        - computedAt
+        - expiresAt
+
+    ListPredictionsResponse:
+      type: object
+      properties:
+        predictions:
+          type: array
+          items:
+            $ref: "#/components/schemas/WellnessPrediction"
+      required: [predictions]
+
+    ComputePredictionsResponse:
+      type: object
+      properties:
+        predictions:
+          type: array
+          items:
+            $ref: "#/components/schemas/WellnessPrediction"
+        computedAt:
+          type: string
+      required: [predictions, computedAt]
+
+    CoachMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        role:
+          type: string
+          description: "user | assistant"
+        content:
+          type: string
+        createdAt:
+          type: string
+      required: [id, userId, role, content, createdAt]
+
+    ListCoachMessagesResponse:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/CoachMessage"
+      required: [messages]
+
+    ClearCoachMessagesResponse:
+      type: object
+      properties:
+        cleared:
+          type: integer
+      required: [cleared]
+
+    SendCoachMessageBody:
+      type: object
+      properties:
+        content:
+          type: string
+      required: [content]
+
+    SendCoachMessageResponse:
+      type: object
+      properties:
+        userMessage:
+          $ref: "#/components/schemas/CoachMessage"
+        assistantMessage:
+          $ref: "#/components/schemas/CoachMessage"
+      required: [userMessage, assistantMessage]
+
+    CoachGoal:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        goalType:
+          type: string
+        targetValue:
+          type: ["string", "null"]
+        currentProgress:
+          type: ["string", "null"]
+        completed:
+          type: string
+        completedAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required: [id, userId, title, goalType, completed, createdAt]
+
+    CreateCoachGoalBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        goalType:
+          type: string
+        targetValue:
+          type: string
+        currentProgress:
+          type: string
+      required: [title, goalType]
+
+    UpdateCoachGoalBody:
+      type: object
+      properties:
+        title:
+          type: string
+        currentProgress:
+          type: string
+        completed:
+          type: string
+        targetValue:
+          type: string
+
+    SubscriptionPlan:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        displayName:
+          type: string
+        description:
+          type: string
+        priceMonthly:
+          type: string
+        priceYearly:
+          type: string
+        stripePriceIdMonthly:
+          type: ["string", "null"]
+        stripePriceIdYearly:
+          type: ["string", "null"]
+        trialDays:
+          type: integer
+        isActive:
+          type: boolean
+        sortOrder:
+          type: integer
+        features:
+          type: array
+          items:
+            type: string
+        limits:
+          type: object
+          additionalProperties:
+            type: number
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required: [id, name, displayName, description, priceMonthly, priceYearly, trialDays, isActive, sortOrder, features, limits, createdAt, updatedAt]
+
+    UserSubscription:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        planId:
+          type: integer
+        stripeCustomerId:
+          type: ["string", "null"]
+        stripeSubscriptionId:
+          type: ["string", "null"]
+        status:
+          type: string
+        billingInterval:
+          type: string
+        trialStart:
+          type: ["string", "null"]
+        trialEnd:
+          type: ["string", "null"]
+        currentPeriodStart:
+          type: ["string", "null"]
+        currentPeriodEnd:
+          type: ["string", "null"]
+        cancelAtPeriodEnd:
+          type: boolean
+        canceledAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required: [id, userId, planId, status, billingInterval, cancelAtPeriodEnd, createdAt, updatedAt]
+
+    CurrentSubscriptionResponse:
+      type: object
+      properties:
+        subscription:
+          oneOf:
+            - $ref: "#/components/schemas/UserSubscription"
+            - type: "null"
+        plan:
+          $ref: "#/components/schemas/SubscriptionPlan"
+      required: [plan]
+
+    AdvancedAnalyticsPeriod:
+      type: object
+      properties:
+        days:
+          type: integer
+        from:
+          type: string
+        to:
+          type: string
+      required: [days, from, to]
+
+    WellnessTrendPoint:
+      type: object
+      properties:
+        date:
+          type: string
+        overall:
+          type: number
+        gut:
+          type: number
+        skin:
+          type: number
+        habit:
+          type: number
+        fitness:
+          type: number
+      required: [date, overall, gut, skin, habit, fitness]
+
+    VitalsTrendPoint:
+      type: object
+      properties:
+        date:
+          type: string
+        stress:
+          type: number
+          nullable: true
+        energy:
+          type: number
+          nullable: true
+        waterIntake:
+          type: number
+          nullable: true
+        sleepHours:
+          type: number
+          nullable: true
+        gutHealth:
+          type: number
+          nullable: true
+        skinHealth:
+          type: number
+          nullable: true
+      required: [date]
+
+    SymptomTrendPoint:
+      type: object
+      properties:
+        date:
+          type: string
+        acne:
+          type: number
+          nullable: true
+        fatigue:
+          type: number
+          nullable: true
+        mood:
+          type: number
+          nullable: true
+        bloating:
+          type: number
+          nullable: true
+        stress:
+          type: number
+          nullable: true
+        brainFog:
+          type: number
+          nullable: true
+      required: [date]
+
+    AdvSleepTrendPoint:
+      type: object
+      properties:
+        date:
+          type: string
+        score:
+          type: number
+          nullable: true
+        duration:
+          type: number
+          nullable: true
+        quality:
+          type: number
+          nullable: true
+        deepMinutes:
+          type: integer
+          nullable: true
+        remMinutes:
+          type: integer
+          nullable: true
+      required: [date]
+
+    ImprovementMetric:
+      type: object
+      properties:
+        current:
+          type: number
+        previous:
+          type: number
+        delta:
+          type: number
+        percentChange:
+          type: number
+      required: [current, previous, delta, percentChange]
+
+    AnalyticsImprovements:
+      type: object
+      properties:
+        overall:
+          $ref: "#/components/schemas/ImprovementMetric"
+        gut:
+          $ref: "#/components/schemas/ImprovementMetric"
+        skin:
+          $ref: "#/components/schemas/ImprovementMetric"
+        habit:
+          $ref: "#/components/schemas/ImprovementMetric"
+        fitness:
+          $ref: "#/components/schemas/ImprovementMetric"
+        stress:
+          $ref: "#/components/schemas/ImprovementMetric"
+        energy:
+          $ref: "#/components/schemas/ImprovementMetric"
+        sleep:
+          $ref: "#/components/schemas/ImprovementMetric"
+        hydration:
+          $ref: "#/components/schemas/ImprovementMetric"
+      required: [overall, gut, skin, habit, fitness, stress, energy, sleep, hydration]
+
+    HabitTypeStats:
+      type: object
+      properties:
+        habitType:
+          type: string
+        total:
+          type: integer
+        completed:
+          type: integer
+        rate:
+          type: integer
+        streak:
+          type: integer
+      required: [habitType, total, completed, rate, streak]
+
+    WeeklyHabitPoint:
+      type: object
+      properties:
+        week:
+          type: string
+        value:
+          type: number
+      required: [week, value]
+
+    AnalyticsHabits:
+      type: object
+      properties:
+        byType:
+          type: array
+          items:
+            $ref: "#/components/schemas/HabitTypeStats"
+        overallRate:
+          type: integer
+        totalLogs:
+          type: integer
+        completedLogs:
+          type: integer
+        weeklyTrend:
+          type: array
+          items:
+            $ref: "#/components/schemas/WeeklyHabitPoint"
+      required: [byType, overallRate, totalLogs, completedLogs, weeklyTrend]
+
+    NotifCategoryStats:
+      type: object
+      properties:
+        category:
+          type: string
+        count:
+          type: integer
+        critical:
+          type: integer
+        readRate:
+          type: integer
+      required: [category, count, critical, readRate]
+
+    AnalyticsRisks:
+      type: object
+      properties:
+        byCategory:
+          type: array
+          items:
+            $ref: "#/components/schemas/NotifCategoryStats"
+        totalAlerts:
+          type: integer
+        criticalAlerts:
+          type: integer
+        readAlerts:
+          type: integer
+        readRate:
+          type: integer
+      required: [byCategory, totalAlerts, criticalAlerts, readAlerts, readRate]
+
+    BenchmarkMetric:
+      type: object
+      properties:
+        score:
+          type: integer
+        target:
+          type: integer
+        percentile:
+          type: integer
+        label:
+          type: string
+      required: [score, target, percentile, label]
+
+    AnalyticsBenchmarks:
+      type: object
+      properties:
+        overall:
+          $ref: "#/components/schemas/BenchmarkMetric"
+        gut:
+          $ref: "#/components/schemas/BenchmarkMetric"
+        skin:
+          $ref: "#/components/schemas/BenchmarkMetric"
+        habit:
+          $ref: "#/components/schemas/BenchmarkMetric"
+        fitness:
+          $ref: "#/components/schemas/BenchmarkMetric"
+        hydration:
+          $ref: "#/components/schemas/BenchmarkMetric"
+        sleep:
+          $ref: "#/components/schemas/BenchmarkMetric"
+        stress:
+          $ref: "#/components/schemas/BenchmarkMetric"
+      required: [overall, gut, skin, habit, fitness, hydration, sleep, stress]
+
+    CalendarDay:
+      type: object
+      properties:
+        date:
+          type: string
+        hasCheckin:
+          type: boolean
+        score:
+          type: integer
+          nullable: true
+      required: [date, hasCheckin]
+
+    AnalyticsConsistency:
+      type: object
+      properties:
+        checkInStreak:
+          type: integer
+        longestStreak:
+          type: integer
+        totalCheckIns:
+          type: integer
+        checkInRate:
+          type: integer
+        consistencyScore:
+          type: integer
+        calendarData:
+          type: array
+          items:
+            $ref: "#/components/schemas/CalendarDay"
+      required: [checkInStreak, longestStreak, totalCheckIns, checkInRate, consistencyScore, calendarData]
+
+    AdvancedAnalyticsResponse:
+      type: object
+      properties:
+        period:
+          $ref: "#/components/schemas/AdvancedAnalyticsPeriod"
+        trends:
+          type: object
+          properties:
+            wellness:
+              type: array
+              items:
+                $ref: "#/components/schemas/WellnessTrendPoint"
+            vitals:
+              type: array
+              items:
+                $ref: "#/components/schemas/VitalsTrendPoint"
+            symptoms:
+              type: array
+              items:
+                $ref: "#/components/schemas/SymptomTrendPoint"
+            sleep:
+              type: array
+              items:
+                $ref: "#/components/schemas/AdvSleepTrendPoint"
+          required: [wellness, vitals, symptoms, sleep]
+        improvements:
+          $ref: "#/components/schemas/AnalyticsImprovements"
+        habits:
+          $ref: "#/components/schemas/AnalyticsHabits"
+        risks:
+          $ref: "#/components/schemas/AnalyticsRisks"
+        benchmarks:
+          $ref: "#/components/schemas/AnalyticsBenchmarks"
+        consistency:
+          $ref: "#/components/schemas/AnalyticsConsistency"
+      required: [period, trends, improvements, habits, risks, benchmarks, consistency]
+
+    AppNotification:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        type:
+          type: string
+        category:
+          type: string
+        severity:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        isRead:
+          type: boolean
+        metadata:
+          type: object
+          additionalProperties: true
+        createdAt:
+          type: string
+      required: [id, userId, type, category, severity, title, body, isRead, createdAt]
+
+    NotificationsListResponse:
+      type: object
+      properties:
+        notifications:
+          type: array
+          items:
+            $ref: "#/components/schemas/AppNotification"
+        unreadCount:
+          type: integer
+      required: [notifications, unreadCount]
+
+    EvaluateNotificationsResponse:
+      type: object
+      properties:
+        generated:
+          type: integer
+        unreadCount:
+          type: integer
+        evaluatedAt:
+          type: string
+      required: [generated, unreadCount, evaluatedAt]
+
+    NotificationPreferences:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        enableInApp:
+          type: boolean
+        enablePush:
+          type: boolean
+        gutAlerts:
+          type: boolean
+        hydrationAlerts:
+          type: boolean
+        acneAlerts:
+          type: boolean
+        stressAlerts:
+          type: boolean
+        sleepAlerts:
+          type: boolean
+        fatigueAlerts:
+          type: boolean
+        energyAlerts:
+          type: boolean
+        minSeverity:
+          type: string
+        quietHoursStart:
+          type: ["string", "null"]
+        quietHoursEnd:
+          type: ["string", "null"]
+        updatedAt:
+          type: string
+      required: [id, userId, enableInApp, enablePush, gutAlerts, hydrationAlerts, acneAlerts, stressAlerts, sleepAlerts, fatigueAlerts, energyAlerts, minSeverity, updatedAt]
+
+    UpdateNotificationPreferencesBody:
+      type: object
+      properties:
+        enableInApp:
+          type: boolean
+        enablePush:
+          type: boolean
+        gutAlerts:
+          type: boolean
+        hydrationAlerts:
+          type: boolean
+        acneAlerts:
+          type: boolean
+        stressAlerts:
+          type: boolean
+        sleepAlerts:
+          type: boolean
+        fatigueAlerts:
+          type: boolean
+        energyAlerts:
+          type: boolean
+        minSeverity:
+          type: string
+        quietHoursStart:
+          type: string
+        quietHoursEnd:
+          type: string
+
+    BusinessClient:
+      type: object
+      properties:
+        id:
+          type: integer
+        businessUserId:
+          type: integer
+        clientUserId:
+          type: ["integer", "null"]
+        name:
+          type: string
+        email:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        avatarUrl:
+          type: ["string", "null"]
+        businessType:
+          type: string
+        status:
+          type: string
+        bio:
+          type: ["string", "null"]
+        tags:
+          type: array
+          items:
+            type: string
+        wellnessGoals:
+          type: ["string", "null"]
+        joinedAt:
+          type: string
+        updatedAt:
+          type: string
+      required: [id, businessUserId, name, businessType, status, joinedAt, updatedAt]
+
+    CreateBusinessClientBody:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        avatarUrl:
+          type: string
+        businessType:
+          type: string
+        bio:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        wellnessGoals:
+          type: string
+      required: [name]
+
+    UpdateBusinessClientBody:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        avatarUrl:
+          type: string
+        businessType:
+          type: string
+        status:
+          type: string
+        bio:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        wellnessGoals:
+          type: string
+
+    AppointmentNote:
+      type: object
+      properties:
+        id:
+          type: integer
+        businessUserId:
+          type: integer
+        clientId:
+          type: integer
+        title:
+          type: string
+        content:
+          type: string
+        appointmentDate:
+          type: string
+        followUpDate:
+          type: ["string", "null"]
+        noteType:
+          type: string
+        isPinned:
+          type: boolean
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required: [id, businessUserId, clientId, title, content, appointmentDate, noteType, isPinned, createdAt, updatedAt]
+
+    CreateNoteBody:
+      type: object
+      properties:
+        title:
+          type: string
+        content:
+          type: string
+        appointmentDate:
+          type: string
+        followUpDate:
+          type: string
+        noteType:
+          type: string
+        isPinned:
+          type: boolean
+      required: [title, content]
+
+    UpdateNoteBody:
+      type: object
+      properties:
+        title:
+          type: string
+        content:
+          type: string
+        appointmentDate:
+          type: string
+        followUpDate:
+          type: string
+        noteType:
+          type: string
+        isPinned:
+          type: boolean
+
+    BusinessClientDetail:
+      type: object
+      properties:
+        client:
+          $ref: "#/components/schemas/BusinessClient"
+        notes:
+          type: array
+          items:
+            $ref: "#/components/schemas/AppointmentNote"
+      required: [client, notes]
+
+    BusinessAnalytics:
+      type: object
+      properties:
+        totalClients:
+          type: integer
+        activeClients:
+          type: integer
+        inactiveClients:
+          type: integer
+        archivedClients:
+          type: integer
+        newThisMonth:
+          type: integer
+        totalNotes:
+          type: integer
+        retentionRate:
+          type: integer
+        typeBreakdown:
+          type: object
+          additionalProperties:
+            type: integer
+        recentClients:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              name:
+                type: string
+              businessType:
+                type: string
+              joinedAt:
+                type: string
+            required: [id, name, businessType, joinedAt]
+      required: [totalClients, activeClients, inactiveClients, archivedClients, newThisMonth, totalNotes, retentionRate, typeBreakdown, recentClients]
+
+    AdminStats:
+      type: object
+      properties:
+        users:
+          type: object
+          properties:
+            total:
+              type: integer
+            newThisMonth:
+              type: integer
+            activeThisWeek:
+              type: integer
+          required: [total, newThisMonth, activeThisWeek]
+        subscriptions:
+          type: object
+          properties:
+            total:
+              type: integer
+            active:
+              type: integer
+            mrr:
+              type: number
+            planDistribution:
+              type: array
+              items:
+                type: object
+                properties:
+                  plan:
+                    type: string
+                  count:
+                    type: integer
+                required: [plan, count]
+          required: [total, active, mrr, planDistribution]
+        tenants:
+          type: object
+          properties:
+            total:
+              type: integer
+          required: [total]
+        checkins:
+          type: object
+          properties:
+            total:
+              type: integer
+            thisMonth:
+              type: integer
+          required: [total, thisMonth]
+        notifications:
+          type: object
+          properties:
+            total:
+              type: integer
+          required: [total]
+        generatedAt:
+          type: string
+      required: [users, subscriptions, tenants, checkins, notifications, generatedAt]
+
+    AdminUserSubscription:
+      type: object
+      properties:
+        userId:
+          type: integer
+        status:
+          type: string
+        plan:
+          type: string
+        planName:
+          type: string
+      required: [userId, status, plan, planName]
+
+    AdminUser:
+      type: object
+      properties:
+        id:
+          type: integer
+        clerkId:
+          type: string
+        name:
+          type: string
+          nullable: true
+        email:
+          type: string
+        avatarUrl:
+          type: string
+          nullable: true
+        isGlobalAdmin:
+          type: boolean
+        createdAt:
+          type: string
+        checkinCount:
+          type: integer
+        subscription:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/AdminUserSubscription"
+      required: [id, clerkId, email, isGlobalAdmin, createdAt, checkinCount]
+
+    AdminUserList:
+      type: object
+      properties:
+        total:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminUser"
+      required: [total, items]
+
+    AdminUpdateUserBody:
+      type: object
+      properties:
+        isGlobalAdmin:
+          type: boolean
+        name:
+          type: string
+        email:
+          type: string
+
+    AdminSubscription:
+      type: object
+      properties:
+        id:
+          type: integer
+        status:
+          type: string
+        billingInterval:
+          type: string
+        cancelAtPeriodEnd:
+          type: boolean
+        currentPeriodEnd:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        user:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+              nullable: true
+            email:
+              type: string
+          required: [id, email]
+        plan:
+          type: object
+          properties:
+            name:
+              type: string
+            displayName:
+              type: string
+            priceMonthly:
+              type: string
+              nullable: true
+            priceYearly:
+              type: string
+              nullable: true
+          required: [name, displayName]
+      required: [id, status, billingInterval, cancelAtPeriodEnd, createdAt, user, plan]
+
+    AdminTenant:
+      type: object
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        name:
+          type: string
+        isActive:
+          type: boolean
+        customDomain:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        owner:
+          type: object
+          properties:
+            name:
+              type: string
+              nullable: true
+            email:
+              type: string
+          required: [email]
+        memberCount:
+          type: integer
+      required: [id, slug, name, isActive, createdAt, owner, memberCount]
+
+    AdminDailyActivity:
+      type: object
+      properties:
+        date:
+          type: string
+        checkins:
+          type: integer
+        uniqueUsers:
+          type: integer
+      required: [date, checkins, uniqueUsers]
+
+    AdminTopUser:
+      type: object
+      properties:
+        name:
+          type: string
+          nullable: true
+        email:
+          type: string
+        checkins:
+          type: integer
+      required: [email, checkins]
+
+    AdminEngagement:
+      type: object
+      properties:
+        period:
+          type: object
+          properties:
+            days:
+              type: integer
+            from:
+              type: string
+            to:
+              type: string
+          required: [days, from, to]
+        summary:
+          type: object
+          properties:
+            totalCheckins:
+              type: integer
+            avgDailyActiveUsers:
+              type: integer
+            habitCompletionRate:
+              type: integer
+          required: [totalCheckins, avgDailyActiveUsers, habitCompletionRate]
+        dailyActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminDailyActivity"
+        topUsers:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminTopUser"
+      required: [period, summary, dailyActivity, topUsers]
+
+    AdminNotificationItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+        category:
+          type: string
+        severity:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        isRead:
+          type: boolean
+        createdAt:
+          type: string
+        user:
+          type: object
+          properties:
+            name:
+              type: string
+              nullable: true
+            email:
+              type: string
+          required: [email]
+      required: [id, type, category, severity, title, body, isRead, createdAt, user]
+
+    BroadcastNotificationBody:
+      type: object
+      properties:
+        title:
+          type: string
+        body:
+          type: string
+        type:
+          type: string
+        category:
+          type: string
+        severity:
+          type: string
+      required: [title, body]
